@@ -2,13 +2,13 @@ Welcome to the Sistema-de-Videos-y-Ranking wiki!
 
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><h1>Modelo Entidad-Relación - ANB Rising Stars Showcase</h1>
-<h2>Descripción General</h2>
-<p>Este modelo de datos está diseñado para soportar una plataforma de votación de videos de jugadores, donde usuarios pueden subir contenido y otros usuarios pueden votar por sus videos favoritos. El sistema genera rankings dinámicos filtrados por ubicación geográfica.</p>
-<h2>Entidades Principales</h2>
-<h3>1. Usuario</h3>
-<p>Representa cualquier persona registrada en la plataforma (jugador o votante).</p>
-
+<!--StartFragment--><h1 class="text-2xl font-bold mt-1 text-text-100">Modelo Entidad-Relación - ANB Rising Stars Showcase</h1>
+<h2 class="text-xl font-bold text-text-100 mt-1 -mb-0.5">Descripción General</h2>
+<p class="whitespace-normal break-words">Este modelo de datos está diseñado para soportar una plataforma de votación de videos de jugadores, donde usuarios pueden subir contenido y otros usuarios pueden votar por sus videos favoritos. El sistema genera rankings dinámicos filtrados por ubicación geográfica.</p>
+<h2 class="text-xl font-bold text-text-100 mt-1 -mb-0.5">Entidades Principales</h2>
+<h3 class="text-lg font-bold text-text-100 mt-1 -mb-1.5">1. Usuario</h3>
+<p class="whitespace-normal break-words">Representa cualquier persona registrada en la plataforma (jugador o votante).</p>
+<pre class="font-ui border-border-100/50 overflow-x-scroll w-full rounded border-[0.5px] shadow-[0_2px_12px_hsl(var(--always-black)/5%)]">
 Atributo | Tipo | Restricciones | Descripción
 -- | -- | -- | --
 usuario_id | BIGINT/UUID | PK, NOT NULL | Identificador único del usuario
@@ -19,123 +19,32 @@ apellidos | VARCHAR(100) | NULL | Apellidos del usuario
 rol | VARCHAR(20) | NOT NULL | Valores: 'jugador', 'votante', 'administrador'
 fecha_creacion | TIMESTAMP | NOT NULL | Fecha de registro automática
 
-
-<p><strong>Restricción de unicidad:</strong></p>
-<pre><code class="language-sql">CONSTRAINT unique_voto_usuario_video UNIQUE (usuario_id, video_id)
-</code></pre>
-<h2>Relaciones</h2>
-<h3>Diagrama Entidad-Relación</h3>
-<p><img src="https://mermaid.ink/img/pako:eNqVVE1v2zAM_SuEgF5aG_nK-yk4QNt0W7AhHdqdCh-YRLZZyJJH0Wmy_vtJdmw7bpqhvdj4eXyPj5SuQLkqQQBN7z7ZQqOBGkpX9U2Hrxp80GAqLWtoG5XVoECBhkKBtl5p2TYd1HLlQJdQdFKJvADLPCq3Mg2UtdBWTQeSLLUbB2j3HFadbR3Un1tp20abuupA-zbxLaxy0KpBm8apQpd9CzrppJJNp9Cq6aV0-ksBWfcqTiUq0IhXtW_oZnT_Xqt99_m9Va_7_i7Z8QZY8JJqmVoU8HlOwLhJa6nKvGyTjFJYoaRVZnVOI2bKYiwkGVJWoZPnbA1Oa10WGFM7YylO-8C-VFpkS7oqFNqLVNkWDv0-KvUtf29vg3C0zlJDKiRKlaDnwDLkKZdRNFbDQP4-C5gJmYDNQKdgUnDZSGOhiDRrXU3rX_Lm81e6r4qFYEcM09Sk4OJMjrKNYzAhxzIGMQ3zS9kQSb9lNobJNDpC6Srl1Io4-wHEU5hzjOVPGAekJGLlJnLm3z_hJ5-K2BxnKDPCXNAEWI8xWo6WYw8vvB9gGwf4Ykf46id497OAn38VcJNOQb79KuBNX_w_1v8BuoSCMg?type=png" alt="Diagrama ER - ANB Rising Stars Showcase"></p>
-<h3>Representación Textual del Diagrama</h3>
-<pre><code>Usuario (1) ──── (1) Jugador
-   │                 │
-   │                 │
-   │ (1)         (1) │
-   │                 │
-   ▼                 ▼
-Voto (N) ──── (N) Video
-</code></pre>
-<p><strong>Cardinalidades:</strong></p>
-<ul>
-<li>Usuario ↔ Jugador: 1:1 (Un usuario puede ser jugador)</li>
-<li>Jugador ↔ Video: 1:N (Un jugador puede tener múltiples videos)</li>
-<li>Usuario ↔ Voto: 1:N (Un usuario puede emitir múltiples votos)</li>
-<li>Video ↔ Voto: 1:N (Un video puede recibir múltiples votos)</li>
-</ul>
-<h3>Descripción de Relaciones</h3>
-<ol>
-<li><strong>Usuario ↔ Jugador (1:1)</strong>: Un jugador es un usuario con atributos adicionales</li>
-<li><strong>Jugador ↔ Video (1:N)</strong>: Un jugador puede subir múltiples videos</li>
-<li><strong>Usuario ↔ Voto (1:N)</strong>: Un usuario puede emitir múltiples votos</li>
-<li><strong>Video ↔ Voto (1:N)</strong>: Un video puede recibir múltiples votos</li>
-</ol>
-<h2>Índices Recomendados</h2>
-<h3>Índices Simples</h3>
-<ul>
-<li><code>Usuario(email)</code> - Para autenticación</li>
-<li><code>Jugador(ciudad)</code> - Para filtros de ranking por ubicación</li>
-<li><code>Video(jugador_id)</code> - Para consultas de videos por jugador</li>
-<li><code>Voto(video_id)</code> - Para agregación de votos</li>
-</ul>
-<h3>Índices Compuestos</h3>
-<ul>
-<li><code>Voto(usuario_id, video_id)</code> - Soporta restricción de unicidad y verificación de votos existentes</li>
-</ul>
-<h2>Consideraciones de Seguridad</h2>
-<h3>Gestión de Contraseñas</h3>
-<ul>
-<li><strong>Algoritmos recomendados</strong>: Argon2id, bcrypt, o scrypt</li>
-<li><strong>Salt único</strong>: Generado aleatoriamente para cada usuario</li>
-<li><strong>Factor de trabajo</strong>: Balanceado entre seguridad y rendimiento</li>
-<li><strong>Nunca almacenar</strong>: Contraseñas en texto plano</li>
-</ul>
-<h3>Protección de Datos</h3>
-<ul>
-<li>Validación de entrada en todos los campos</li>
-<li>Sanitización de URLs de archivos</li>
-<li>Rate limiting para prevenir spam de votos</li>
-<li>Tokens JWT para gestión de sesiones</li>
-</ul>
-<h2>Escalabilidad y Rendimiento</h2>
-<h3>Cálculo de Rankings</h3>
-<pre><code class="language-sql">-- Ranking dinámico por jugador
-SELECT 
-    j.usuario_id,
-    j.ciudad,
-    j.pais,
-    COUNT(v.voto_id) as total_votos
-FROM Jugador j
-LEFT JOIN Video vid ON j.usuario_id = vid.jugador_id
-LEFT JOIN Voto v ON vid.video_id = v.video_id
-GROUP BY j.usuario_id, j.ciudad, j.pais
-ORDER BY total_votos DESC;
-</code></pre>
-<h3>Estrategias de Optimización</h3>
-<ul>
-<li><strong>Vistas materializadas</strong> para rankings pre-calculados</li>
-<li><strong>Réplicas de lectura</strong> para consultas de ranking</li>
-<li><strong>CQRS</strong> para separar operaciones de escritura y lectura</li>
-<li><strong>Colas de mensajes</strong> para procesamiento asíncrono de videos</li>
-</ul>
-<h3>Procesamiento Asíncrono</h3>
-<p>El campo <code>estado</code> en Video permite implementar un sistema de colas:</p>
-<ol>
-<li>Video se sube con estado <code>'cargado'</code></li>
-<li>Worker procesa video (estado <code>'procesando'</code>)</li>
-<li>Finaliza con estado <code>'procesado'</code> o <code>'error'</code></li>
-</ol>
-<h2>Consultas Principales</h2>
-<h3>Obtener ranking por ciudad</h3>
-<pre><code class="language-sql">SELECT 
-    u.nombre,
-    u.apellidos,
-    j.ciudad,
-    COUNT(v.voto_id) as votos_totales
-FROM Usuario u
-JOIN Jugador j ON u.usuario_id = j.usuario_id
-LEFT JOIN Video vid ON j.usuario_id = vid.jugador_id
-LEFT JOIN Voto v ON vid.video_id = v.video_id
-WHERE j.ciudad = ?
-GROUP BY u.usuario_id, u.nombre, u.apellidos, j.ciudad
-ORDER BY votos_totales DESC;
-</code></pre>
-<h3>Verificar voto existente</h3>
-<pre><code class="language-sql">SELECT COUNT(*) 
-FROM Voto 
-WHERE usuario_id = ? AND video_id = ?;
-</code></pre>
-<h3>Videos pendientes de procesamiento</h3>
-<pre><code class="language-sql">SELECT video_id, titulo, fecha_subida 
-FROM Video 
-WHERE estado = 'cargado' 
-ORDER BY fecha_subida ASC;
-</code></pre>
-<h2>Notas de Implementación</h2>
-<ul>
-<li><strong>Base de datos recomendada</strong>: PostgreSQL o MySQL con garantías ACID</li>
-<li><strong>Almacenamiento de archivos</strong>: S3 o similar con permisos restrictivos</li>
-<li><strong>Monitoreo</strong>: Logs de estado de procesamiento de videos</li>
-<li><strong>Backup</strong>: Estrategia de respaldo para datos críticos de votación</li>
-</ul></body></html><!--EndFragment-->
+</pre>
+<p class="whitespace-normal break-words"><strong>Restricción de unicidad:</strong></p>
+<div class="relative group/copy bg-bg-000/50 border-0.5 border-border-400 rounded-lg"><div class="sticky opacity-0 group-hover/copy:opacity-100 top-2 py-2 h-12 w-0 float-right"><div class="absolute right-0 h-8 px-2 items-center inline-flex"><button class="inline-flex
+  items-center
+  justify-center
+  relative
+  shrink-0
+  can-focus
+  select-none
+  disabled:pointer-events-none
+  disabled:opacity-50
+  disabled:shadow-none
+  disabled:drop-shadow-none text-text-300
+          border-transparent
+          transition
+          font-ui
+          tracking-tight
+          duration-300
+          ease-[cubic-bezier(0.165,0.85,0.45,1)]
+          hover:bg-bg-300
+          aria-checked:bg-bg-400
+          aria-expanded:bg-bg-400
+          hover:text-text-100
+          aria-pressed:text-text-100
+          aria-checked:text-text-100
+          aria-expanded:text-text-100 h-8 w-8 rounded-md active:scale-95 backdrop-blur-md" type="button" aria-label="Copiar al portapapeles" data-state="closed"><div class="relative"><div class="flex items-center justify-center transition-all opacity-100 scale-100" style="width: 20px; height: 20px;"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="shrink-0 transition-all opacity-100 scale-100" aria-hidden="true"><path d="M10 1.5C11.1097 1.5 12.0758 2.10424 12.5947 3H14.5C15.3284 3 16 3.67157 16 4.5V16.5C16 17.3284 15.3284 18 14.5 18H5.5C4.67157 18 4 17.3284 4 16.5V4.5C4 3.67157 4.67157 3 5.5 3H7.40527C7.92423 2.10424 8.89028 1.5 10 1.5ZM5.5 4C5.22386 4 5 4.22386 5 4.5V16.5C5 16.7761 5.22386 17 5.5 17H14.5C14.7761 17 15 16.7761 15 16.5V4.5C15 4.22386 14.7761 4 14.5 4H12.958C12.9853 4.16263 13 4.32961 13 4.5V5.5C13 5.77614 12.7761 6 12.5 6H7.5C7.22386 6 7 5.77614 7 5.5V4.5C7 4.32961 7.0147 4.16263 7.04199 4H5.5ZM12.54 13.3037C12.6486 13.05 12.9425 12.9317 13.1963 13.04C13.45 13.1486 13.5683 13.4425 13.46 13.6963C13.1651 14.3853 12.589 15 11.7998 15C11.3132 14.9999 10.908 14.7663 10.5996 14.4258C10.2913 14.7661 9.88667 14.9999 9.40039 15C8.91365 15 8.50769 14.7665 8.19922 14.4258C7.89083 14.7661 7.48636 15 7 15C6.72386 15 6.5 14.7761 6.5 14.5C6.5 14.2239 6.72386 14 7 14C7.21245 14 7.51918 13.8199 7.74023 13.3037L7.77441 13.2373C7.86451 13.0913 8.02513 13 8.2002 13C8.40022 13.0001 8.58145 13.1198 8.66016 13.3037C8.88121 13.8198 9.18796 14 9.40039 14C9.61284 13.9998 9.9197 13.8197 10.1406 13.3037L10.1748 13.2373C10.2649 13.0915 10.4248 13.0001 10.5996 13C10.7997 13 10.9808 13.1198 11.0596 13.3037C11.2806 13.8198 11.5874 13.9999 11.7998 14C12.0122 14 12.319 13.8198 12.54 13.3037ZM12.54 9.30371C12.6486 9.05001 12.9425 8.93174 13.1963 9.04004C13.45 9.14863 13.5683 9.44253 13.46 9.69629C13.1651 10.3853 12.589 11 11.7998 11C11.3132 10.9999 10.908 10.7663 10.5996 10.4258C10.2913 10.7661 9.88667 10.9999 9.40039 11C8.91365 11 8.50769 10.7665 8.19922 10.4258C7.89083 10.7661 7.48636 11 7 11C6.72386 11 6.5 10.7761 6.5 10.5C6.5 10.2239 6.72386 10 7 10C7.21245 10 7.51918 9.8199 7.74023 9.30371L7.77441 9.2373C7.86451 9.09126 8.02513 9 8.2002 9C8.40022 9.00008 8.58145 9.11981 8.66016 9.30371C8.88121 9.8198 9.18796 10 9.40039 10C9.61284 9.99978 9.9197 9.81969 10.1406 9.30371L10.1748 9.2373C10.2649 9.09147 10.4248 9.00014 10.5996 9C10.7997 9 10.9808 9.11975 11.0596 9.30371C11.2806 9.8198 11.5874 9.99989 11.7998 10C12.0122 10 12.319 9.81985 12.54 9.30371ZM10 2.5C8.89543 2.5 8 3.39543 8 4.5V5H12V4.5C12 3.39543 11.1046 2.5 10 2.5Z"></path></svg></div><div class="flex items-center justify-center absolute top-0 left-0 transition-all opacity-0 scale-50" style="width: 20px; height: 20px;"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="shrink-0 absolute top-0 left-0 transition-all opacity-0 scale-50" aria-hidden="true"><path d="M15.1883 5.10908C15.3699 4.96398 15.6346 4.96153 15.8202 5.11592C16.0056 5.27067 16.0504 5.53125 15.9403 5.73605L15.8836 5.82003L8.38354 14.8202C8.29361 14.9279 8.16242 14.9925 8.02221 14.9989C7.88203 15.0051 7.74545 14.9526 7.64622 14.8534L4.14617 11.3533L4.08172 11.2752C3.95384 11.0811 3.97542 10.817 4.14617 10.6463C4.31693 10.4755 4.58105 10.4539 4.77509 10.5818L4.85321 10.6463L7.96556 13.7586L15.1161 5.1794L15.1883 5.10908Z"></path></svg></div></div></button></div></div><div class="text-text-500 font-small p-3.5 pb-0">sql</div><div><pre class="code-block__code !my-0 !rounded-lg !text-sm !leading-relaxed" style="background: transparent; color: rgb(56, 58, 66); font-family: var(--font-mono); direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; tab-size: 2; hyphens: none; padding: 1em; margin: 0.5em 0px; overflow: auto; border-radius: 0.3em;"><code class="language-sql" style="background: transparent; color: rgb(56, 58, 66); font-family: var(--font-mono); direction: ltr; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; line-height: 1.5; tab-size: 2; hyphens: none;"><span><span class="token" style="color: rgb(166, 38, 164);">CONSTRAINT</span><span> unique_voto_usuario_video </span><span class="token" style="color: rgb(166, 38, 164);">UNIQUE</span><span> </span><span class="token" style="color: rgb(56, 58, 66);">(</span><span>usuario_id</span><span class="token" style="color: rgb(56, 58, 66);">,</span><span> video_id</span><span class="token" style="color: rgb(56, 58, 66);">)</span></span></code></pre></div></div>
+<h2 class="text-xl font-bold text-text-100 mt-1 -mb-0.5">Relaciones</h2><!--EndFragment-->
 </body>
 </html>

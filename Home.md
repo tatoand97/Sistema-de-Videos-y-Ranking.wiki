@@ -62,7 +62,46 @@ CONSTRAINT unique_voto_usuario_video UNIQUE (usuario_id, video_id)
 
 ### Diagrama Entidad-Relación
 
-![Diagrama ER - ANB Rising Stars Showcase](https://mermaid.ink/img/pako:eNqVVE1v2zAM_SuEgF5aG_nK-yk4QNt0W7AhHdqdCh-YRLZZyJJH0Wmy_vtJdmw7bpqhvdj4eXyPj5SuQLkqQQBN7z7ZQqOBGkpX9U2Hrxp80GAqLWtoG5XVoECBhkKBtl5p2TYd1HLlQJdQdFKJvADLPCq3Mg2UtdBWTQeSLLUbB2j3HFadbR3Un1tp20abuupA-zbxLaxy0KpBm8apQpd9CzrppJJNp9Cq6aV0-ksBWfcqTiUq0IhXtW_oZnT_Xqt99_m9Va_7_i7Z8QZY8JJqmVoU8HlOwLhJa6nKvGyTjFJYoaRVZnVOI2bKYiwkGVJWoZPnbA1Oa10WGFM7YylO-8C-VFpkS7oqFNqLVNkWDv0-KvUtf29vg3C0zlJDKiRKlaDnwDLkKZdRNFbDQP4-C5gJmYDNQKdgUnDZSGOhiDRrXU3rX_Lm81e6r4qFYEcM09Sk4OJMjrKNYzAhxzIGMQ3zS9kQSb9lNobJNDpC6Srl1Io4-wHEU5hzjOVPGAekJGLlJnLm3z_hJ5-K2BxnKDPCXNAEWI8xWo6WYw8vvB9gGwf4Ykf46id497OAn38VcJNOQb79KuBNX_w_1v8BuoSCMg?type=png)
+erDiagram
+    Usuario ||--|| Jugador : "es"
+    Jugador ||--o{ Video : "sube"
+    Usuario ||--o{ Voto : "emite"
+    Video ||--o{ Voto : "recibe"
+    
+    Usuario {
+        bigint usuario_id PK
+        varchar email UK "UNIQUE"
+        varchar password_hash
+        varchar nombre
+        varchar apellidos
+        varchar rol
+        timestamp fecha_creacion
+    }
+    
+    Jugador {
+        bigint usuario_id PK,FK
+        varchar ciudad
+        varchar pais
+        timestamp fecha_registro
+    }
+    
+    Video {
+        bigint video_id PK
+        bigint jugador_id FK
+        varchar titulo
+        varchar archivo_original
+        varchar archivo_procesado
+        varchar estado
+        timestamp fecha_subida
+        timestamp fecha_procesamiento
+    }
+    
+    Voto {
+        bigint voto_id PK
+        bigint usuario_id FK
+        bigint video_id FK
+        timestamp fecha_voto
+    }
 
 ### Representación Textual del Diagrama
 

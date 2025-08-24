@@ -61,49 +61,47 @@ CONSTRAINT unique_voto_usuario_video UNIQUE (usuario_id, video_id)
 ## Relaciones
 
 ### Diagrama Entidad-Relación
-┌─────────────────┐         ┌─────────────────┐
-│     USUARIO     │1    1   │    JUGADOR      │
-│─────────────────│─────────│─────────────────│
-│• usuario_id (PK)│         │• usuario_id(PK/FK)│
-│• email (UK)     │         │• ciudad         │
-│• password_hash  │         │• pais           │
-│• nombre         │         │• fecha_registro │
-│• apellidos      │         └─────────────────┘
-│• rol            │                   │
-│• fecha_creacion │                   │1
-└─────────────────┘                   │
-         │1                           │
-         │                            │N
-         │                            ▼
-         │                 ┌─────────────────┐
-         │                 │     VIDEO       │
-         │                 │─────────────────│
-         │                 │• video_id (PK)  │
-         │                 │• jugador_id(FK) │
-         │                 │• titulo         │
-         │                 │• archivo_orig   │
-         │                 │• archivo_proc   │
-         │                 │• estado         │
-         │                 │• fecha_subida   │
-         │                 │• fecha_proceso  │
-         │                 └─────────────────┘
-         │                           │1
-         │                           │
-         │N                          │
-         ▼                           │N
-┌─────────────────┐                  │
-│      VOTO       │                  │
-│─────────────────│                  │
-│• voto_id (PK)   │                  │
-│• usuario_id(FK) │◄─────────────────┘
-│• video_id (FK)  │
-│• fecha_voto     │
-└─────────────────┘
 
-RESTRICCIONES:
-- UNIQUE(usuario_id, video_id) en VOTO
-- estado IN ('cargado', 'procesando', 'procesado', 'error')
-- rol IN ('jugador', 'votante', 'administrador')
+erDiagram
+    Usuario ||--|| Jugador : "es"
+    Jugador ||--o{ Video : "sube"
+    Usuario ||--o{ Voto : "emite"
+    Video ||--o{ Voto : "recibe"
+    
+    Usuario {
+        bigint usuario_id PK
+        varchar email UK "UNIQUE"
+        varchar password_hash
+        varchar nombre
+        varchar apellidos
+        varchar rol
+        timestamp fecha_creacion
+    }
+    
+    Jugador {
+        bigint usuario_id PK,FK
+        varchar ciudad
+        varchar pais
+        timestamp fecha_registro
+    }
+    
+    Video {
+        bigint video_id PK
+        bigint jugador_id FK
+        varchar titulo
+        varchar archivo_original
+        varchar archivo_procesado
+        varchar estado
+        timestamp fecha_subida
+        timestamp fecha_procesamiento
+    }
+    
+    Voto {
+        bigint voto_id PK
+        bigint usuario_id FK
+        bigint video_id FK
+        timestamp fecha_voto
+    }
 
 
 ### Representación Textual del Diagrama

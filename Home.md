@@ -62,6 +62,7 @@ CONSTRAINT unique_voto_usuario_video UNIQUE (usuario_id, video_id)
 
 ### Diagrama Entidad-Relación
 
+```mermaid
 erDiagram
     Usuario ||--|| Jugador : "es"
     Jugador ||--o{ Video : "sube"
@@ -102,7 +103,7 @@ erDiagram
         bigint video_id FK
         timestamp fecha_voto
     }
-
+```
 
 ### Representación Textual del Diagrama
 

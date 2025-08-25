@@ -1,13 +1,15 @@
 # Modelo Entidad-Relación - ANB Rising Stars Showcase
 
+# Modelo Entidad-Relación - ANB Rising Stars Showcase
+
 ## Descripción General
 
-Este modelo de datos está diseñado para soportar una plataforma de votación de videos de jugadores, donde usuarios pueden subir contenido y otros usuarios pueden votar por sus videos favoritos. El sistema genera rankings dinámicos filtrados por ubicación geográfica.
+Este modelo de datos está diseñado para soportar una plataforma de votación de videos de jugadores, donde usuarios pueden subir contenido y otros usuarios pueden votar por sus videos favoritos. El sistema genera rankings dinámicos filtrados por ubicación geográfica y utiliza un sistema granular de roles y privilegios para control de acceso.
 
 ## Entidades Principales
 
 ### 1. Usuario
-Representa cualquier persona registrada en la plataforma (jugador o votante).
+Representa cualquier persona registrada en la plataforma.
 
 | Atributo | Tipo | Restricciones | Descripción |
 |----------|------|---------------|-------------|
@@ -16,7 +18,6 @@ Representa cualquier persona registrada en la plataforma (jugador o votante).
 | `password_hash` | VARCHAR(255) | NOT NULL | Contraseña hasheada con salt único |
 | `nombre` | VARCHAR(100) | NULL | Nombre del usuario |
 | `apellidos` | VARCHAR(100) | NULL | Apellidos del usuario |
-| `rol` | VARCHAR(20) | NOT NULL | Valores: 'jugador', 'votante', 'administrador' |
 | `fecha_creacion` | TIMESTAMP | NOT NULL | Fecha de registro automática |
 
 ### 2. Jugador
@@ -25,12 +26,74 @@ Extiende Usuario con atributos específicos de participantes. Relación 1:1 con 
 | Atributo | Tipo | Restricciones | Descripción |
 |----------|------|---------------|-------------|
 | `usuario_id` | BIGINT/UUID | PK, FK(Usuario), NOT NULL | Referencia al usuario base |
-| `ciudad` | VARCHAR(100) | NOT NULL | Ciudad de residencia (indexado) |
-| `pais` | VARCHAR(100) | NOT NULL | País de residencia |
+| `ciudad_id` | INTEGER | FK(Ciudad), NOT NULL | Ciudad de residencia normalizada |
 | `fecha_registro` | TIMESTAMP | NOT NULL | Fecha de registro como jugador |
 
-### 3. Video
-Almacena los videos subidos por los jugadores con estado de procesamiento.
+### 3. Pais
+Tabla normalizada de países disponibles en la plataforma.
+
+| Atributo | Tipo | Restricciones | Descripción |
+|----------|------|---------------|-------------|
+| `pais_id` | INTEGER | PK, AUTO_INCREMENT | Identificador único del país |
+| `nombre` | VARCHAR(100) | UNIQUE, NOT NULL | Nombre del país |
+| `codigo_iso` | CHAR(3) | NULL | Código ISO 3166-1 alpha-3 |
+
+### 4. Ciudad
+Tabla normalizada de ciudades vinculadas a países.
+
+| Atributo | Tipo | Restricciones | Descripción |
+|----------|------|---------------|-------------|
+| `ciudad_id` | INTEGER | PK, AUTO_INCREMENT | Identificador único de la ciudad |
+| `pais_id` | INTEGER | FK(Pais), NOT NULL | País al que pertenece la ciudad |
+| `nombre` | VARCHAR(100) | NOT NULL | Nombre de la ciudad (indexado) |
+
+### 5. Rol
+Define los tipos de usuarios en el sistema.
+
+| Atributo | Tipo | Restricciones | Descripción |
+|----------|------|---------------|-------------|
+| `rol_id` | INTEGER | PK, AUTO_INCREMENT | Identificador único del rol |
+| `nombre` | VARCHAR(50) | UNIQUE, NOT NULL | Nombre del rol (ej: 'jugador', 'admin') |
+| `descripcion` | VARCHAR(255) | NULL | Descripción del propósito del rol |
+
+### 6. Privilegio
+Representa permisos granulares del sistema.
+
+| Atributo | Tipo | Restricciones | Descripción |
+|----------|------|---------------|-------------|
+| `privilegio_id` | INTEGER | PK, AUTO_INCREMENT | Identificador único del privilegio |
+| `nombre` | VARCHAR(50) | UNIQUE, NOT NULL | Nombre del privilegio |
+| `descripcion` | VARCHAR(255) | NULL | Descripción del privilegio |
+
+### 7. Rol_Privilegio
+Tabla de asociación muchos-a-muchos entre roles y privilegios.
+
+| Atributo | Tipo | Restricciones | Descripción |
+|----------|------|---------------|-------------|
+| `rol_id` | INTEGER | PK, FK(Rol), NOT NULL | Referencia al rol |
+| `privilegio_id` | INTEGER | PK, FK(Privilegio), NOT NULL | Referencia al privilegio |
+| `fecha_asignacion` | TIMESTAMP | NOT NULL | Fecha de asignación del privilegio al rol |
+
+### 8. Usuario_Rol
+Tabla de asociación muchos-a-muchos entre usuarios y roles.
+
+| Atributo | Tipo | Restricciones | Descripción |
+|----------|------|---------------|-------------|
+| `usuario_id` | BIGINT/UUID | PK, FK(Usuario), NOT NULL | Referencia al usuario |
+| `rol_id` | INTEGER | PK, FK(Rol), NOT NULL | Referencia al rol |
+| `fecha_asignacion` | TIMESTAMP | NOT NULL | Fecha de asignación del rol al usuario |
+
+### 9. Estado_Video
+Tabla normalizada de estados de procesamiento de videos.
+
+| Atributo | Tipo | Restricciones | Descripción |
+|----------|------|---------------|-------------|
+| `estado_id` | INTEGER | PK, AUTO_INCREMENT | Identificador único del estado |
+| `nombre` | VARCHAR(30) | UNIQUE, NOT NULL | Nombre del estado |
+| `descripcion` | VARCHAR(255) | NULL | Descripción del estado |
+
+### 10. Video
+Almacena los videos subidos por los jugadores con estado normalizado.
 
 | Atributo | Tipo | Restricciones | Descripción |
 |----------|------|---------------|-------------|
@@ -39,11 +102,11 @@ Almacena los videos subidos por los jugadores con estado de procesamiento.
 | `titulo` | VARCHAR(255) | NOT NULL | Título descriptivo |
 | `archivo_original` | VARCHAR(255) | NOT NULL | URL del archivo original |
 | `archivo_procesado` | VARCHAR(255) | NULL | URL del archivo procesado |
-| `estado` | VARCHAR(20) | NOT NULL | 'cargado', 'procesando', 'procesado', 'error' |
+| `estado_id` | INTEGER | FK(Estado_Video), NOT NULL | Estado de procesamiento |
 | `fecha_subida` | TIMESTAMP | NOT NULL | Fecha/hora de subida |
 | `fecha_procesamiento` | TIMESTAMP | NULL | Fecha/hora de finalización del procesamiento |
 
-### 4. Voto
+### 11. Voto
 Registra los votos emitidos por usuarios sobre videos específicos.
 
 | Atributo | Tipo | Restricciones | Descripción |
@@ -64,9 +127,19 @@ CONSTRAINT unique_voto_usuario_video UNIQUE (usuario_id, video_id)
 
 ```mermaid
 erDiagram
-    Usuario ||--|| Jugador : "es"
-    Jugador ||--o{ Video : "sube"
+    Usuario ||--|| Jugador : "extiende"
+    Usuario ||--o{ Usuario_Rol : "tiene"
     Usuario ||--o{ Voto : "emite"
+    
+    Pais ||--o{ Ciudad : "contiene"
+    Ciudad ||--o{ Jugador : "reside_en"
+    
+    Rol ||--o{ Usuario_Rol : "asignado_a"
+    Rol ||--o{ Rol_Privilegio : "tiene"
+    Privilegio ||--o{ Rol_Privilegio : "otorgado_por"
+    
+    Jugador ||--o{ Video : "sube"
+    Estado_Video ||--o{ Video : "define_estado"
     Video ||--o{ Voto : "recibe"
     
     Usuario {
@@ -75,15 +148,55 @@ erDiagram
         varchar password_hash
         varchar nombre
         varchar apellidos
-        varchar rol
         timestamp fecha_creacion
     }
     
     Jugador {
         bigint usuario_id PK,FK
-        varchar ciudad
-        varchar pais
+        int ciudad_id FK
         timestamp fecha_registro
+    }
+    
+    Pais {
+        int pais_id PK
+        varchar nombre UK
+        char codigo_iso
+    }
+    
+    Ciudad {
+        int ciudad_id PK
+        int pais_id FK
+        varchar nombre
+    }
+    
+    Rol {
+        int rol_id PK
+        varchar nombre UK
+        varchar descripcion
+    }
+    
+    Privilegio {
+        int privilegio_id PK
+        varchar nombre UK
+        varchar descripcion
+    }
+    
+    Rol_Privilegio {
+        int rol_id PK,FK
+        int privilegio_id PK,FK
+        timestamp fecha_asignacion
+    }
+    
+    Usuario_Rol {
+        bigint usuario_id PK,FK
+        int rol_id PK,FK
+        timestamp fecha_asignacion
+    }
+    
+    Estado_Video {
+        int estado_id PK
+        varchar nombre UK
+        varchar descripcion
     }
     
     Video {
@@ -92,7 +205,7 @@ erDiagram
         varchar titulo
         varchar archivo_original
         varchar archivo_procesado
-        varchar estado
+        int estado_id FK
         timestamp fecha_subida
         timestamp fecha_procesamiento
     }
@@ -105,157 +218,180 @@ erDiagram
     }
 ```
 
-### Representación Textual del Diagrama
-
-```
-Usuario (1) ──── (1) Jugador
-   │                 │
-   │                 │
-   │ (1)         (1) │
-   │                 │
-   ▼                 ▼
-Voto (N) ──── (N) Video
-```
-
-**Cardinalidades:**
-- Usuario ↔ Jugador: 1:1 (Un usuario puede ser jugador)
-- Jugador ↔ Video: 1:N (Un jugador puede tener múltiples videos)
-- Usuario ↔ Voto: 1:N (Un usuario puede emitir múltiples votos)
-- Video ↔ Voto: 1:N (Un video puede recibir múltiples votos)
-
 ### Descripción de Relaciones
 
 1. **Usuario ↔ Jugador (1:1)**: Un jugador es un usuario con atributos adicionales
-2. **Jugador ↔ Video (1:N)**: Un jugador puede subir múltiples videos
+2. **Usuario ↔ Usuario_Rol (1:N)**: Un usuario puede tener múltiples roles
 3. **Usuario ↔ Voto (1:N)**: Un usuario puede emitir múltiples votos
-4. **Video ↔ Voto (1:N)**: Un video puede recibir múltiples votos
+4. **Pais ↔ Ciudad (1:N)**: Un país contiene múltiples ciudades
+5. **Ciudad ↔ Jugador (1:N)**: Una ciudad puede tener múltiples jugadores
+6. **Rol ↔ Usuario_Rol (1:N)**: Un rol puede ser asignado a múltiples usuarios
+7. **Rol ↔ Rol_Privilegio (1:N)**: Un rol puede tener múltiples privilegios
+8. **Privilegio ↔ Rol_Privilegio (1:N)**: Un privilegio puede ser asignado a múltiples roles
+9. **Jugador ↔ Video (1:N)**: Un jugador puede subir múltiples videos
+10. **Estado_Video ↔ Video (1:N)**: Un estado puede aplicarse a múltiples videos
+11. **Video ↔ Voto (1:N)**: Un video puede recibir múltiples votos
 
 ## Índices Recomendados
 
 ### Índices Simples
 - `Usuario(email)` - Para autenticación
-- `Jugador(ciudad)` - Para filtros de ranking por ubicación
+- `Ciudad(nombre)` - Para búsquedas de ciudades
+- `Pais(nombre)` - Para búsquedas de países
+- `Pais(codigo_iso)` - Para búsquedas por código ISO
 - `Video(jugador_id)` - Para consultas de videos por jugador
+- `Video(estado_id)` - Para filtros por estado
 - `Voto(video_id)` - Para agregación de votos
+- `Rol(nombre)` - Para búsquedas de roles
+- `Privilegio(nombre)` - Para verificación de permisos
 
 ### Índices Compuestos
-- `Voto(usuario_id, video_id)` - Soporta restricción de unicidad y verificación de votos existentes
+- `Voto(usuario_id, video_id)` - Soporta restricción de unicidad
+- `Usuario_Rol(usuario_id, rol_id)` - Para verificación de roles de usuario
+- `Rol_Privilegio(rol_id, privilegio_id)` - Para verificación de privilegios
+- `Ciudad(pais_id, nombre)` - Para búsquedas combinadas
+- `Video(jugador_id, estado_id)` - Para filtros combinados
 
-## Consideraciones de Seguridad
+## Estados y Privilegios Predefinidos
 
-### Gestión de Contraseñas
-- **Algoritmos recomendados**: Argon2id, bcrypt, o scrypt
-- **Salt único**: Generado aleatoriamente para cada usuario
-- **Factor de trabajo**: Balanceado entre seguridad y rendimiento
-- **Nunca almacenar**: Contraseñas en texto plano
-
-### Protección de Datos
-- Validación de entrada en todos los campos
-- Sanitización de URLs de archivos
-- Rate limiting para prevenir spam de votos
-- Tokens JWT para gestión de sesiones
-
-## Escalabilidad y Rendimiento
-
-### Cálculo de Rankings
+### Estados de Video
 ```sql
--- Ranking dinámico por jugador
-SELECT 
-    j.usuario_id,
-    j.ciudad,
-    j.pais,
-    COUNT(v.voto_id) as total_votos
-FROM Jugador j
-LEFT JOIN Video vid ON j.usuario_id = vid.jugador_id
-LEFT JOIN Voto v ON vid.video_id = v.video_id
-GROUP BY j.usuario_id, j.ciudad, j.pais
-ORDER BY total_votos DESC;
+INSERT INTO Estado_Video (nombre, descripcion) VALUES
+('cargado', 'Video subido, pendiente de procesamiento'),
+('procesando', 'Video en proceso de transcodificación'),
+('procesado', 'Video procesado y listo para visualización'),
+('error', 'Error durante el procesamiento del video'),
+('rechazado', 'Video rechazado por moderación');
 ```
 
-### Estrategias de Optimización
-- **Vistas materializadas** para rankings pre-calculados
-- **Réplicas de lectura** para consultas de ranking
-- **CQRS** para separar operaciones de escritura y lectura
-- **Colas de mensajes** para procesamiento asíncrono de videos
-
-### Procesamiento Asíncrono
-El campo `estado` en Video permite implementar un sistema de colas:
-1. Video se sube con estado `'cargado'`
-2. Worker procesa video (estado `'procesando'`)
-3. Finaliza con estado `'procesado'` o `'error'`
-
-## Consultas Principales
-
-### Obtener ranking por ciudad
+### Roles del Sistema
 ```sql
-SELECT 
-    u.nombre,
-    u.apellidos,
-    j.ciudad,
-    COUNT(v.voto_id) as votos_totales
-FROM Usuario u
-JOIN Jugador j ON u.usuario_id = j.usuario_id
-LEFT JOIN Video vid ON j.usuario_id = vid.jugador_id
-LEFT JOIN Voto v ON vid.video_id = v.video_id
-WHERE j.ciudad = ?
-GROUP BY u.usuario_id, u.nombre, u.apellidos, j.ciudad
-ORDER BY votos_totales DESC;
+INSERT INTO Rol (nombre, descripcion) VALUES
+('jugador', 'Usuario que puede subir videos y participar'),
+('votante', 'Usuario que puede votar por videos'),
+('moderador', 'Usuario con permisos de moderación de contenido'),
+('administrador', 'Usuario con acceso completo al sistema');
 ```
 
-### Verificar voto existente
+### Privilegios del Sistema
 ```sql
-SELECT COUNT(*) 
-FROM Voto 
-WHERE usuario_id = ? AND video_id = ?;
+INSERT INTO Privilegio (nombre, descripcion) VALUES
+('subir_video', 'Permite subir videos a la plataforma'),
+('votar', 'Permite votar por videos'),
+('ver_estadisticas', 'Permite ver estadísticas de la plataforma'),
+('moderar_contenido', 'Permite moderar y rechazar contenido'),
+('gestionar_usuarios', 'Permite administrar usuarios del sistema'),
+('gestionar_roles', 'Permite asignar y quitar roles'),
+('ver_auditoria', 'Permite acceder a logs de auditoría');
 ```
 
-### Videos pendientes de procesamiento
+### Asignación de Privilegios a Roles
 ```sql
-SELECT video_id, titulo, fecha_subida 
-FROM Video 
-WHERE estado = 'cargado' 
-ORDER BY fecha_subida ASC;
-```
+-- Privilegios para Jugador
+INSERT INTO Rol_Privilegio (rol_id, privilegio_id, fecha_asignacion) 
+SELECT r.rol_id, p.privilegio_id, NOW()
+FROM Rol r, Privilegio p 
+WHERE r.nombre = 'jugador' 
+AND p.nombre IN ('subir_video', 'votar');
 
-### Obtener videos de un jugador con total de votos
-```sql
-SELECT 
-    v.video_id,
-    v.titulo,
-    v.estado,
-    v.fecha_subida,
-    COUNT(vo.voto_id) as total_votos
-FROM Video v
-LEFT JOIN Voto vo ON v.video_id = vo.video_id
-WHERE v.jugador_id = ?
-GROUP BY v.video_id, v.titulo, v.estado, v.fecha_subida
-ORDER BY total_votos DESC;
-```
+-- Privilegios para Votante
+INSERT INTO Rol_Privilegio (rol_id, privilegio_id, fecha_asignacion)
+SELECT r.rol_id, p.privilegio_id, NOW()
+FROM Rol r, Privilegio p
+WHERE r.nombre = 'votante'
+AND p.nombre = 'votar';
 
-### Ranking global de jugadores
-```sql
-SELECT 
-    u.usuario_id,
-    u.nombre,
-    u.apellidos,
-    j.ciudad,
-    j.pais,
-    COUNT(DISTINCT v.video_id) as total_videos,
-    COUNT(vo.voto_id) as total_votos,
-    ROUND(COUNT(vo.voto_id) / NULLIF(COUNT(DISTINCT v.video_id), 0), 2) as promedio_votos_por_video
-FROM Usuario u
-JOIN Jugador j ON u.usuario_id = j.usuario_id
-LEFT JOIN Video v ON j.usuario_id = v.jugador_id
-LEFT JOIN Voto vo ON v.video_id = vo.video_id
-WHERE v.estado = 'procesado'
-GROUP BY u.usuario_id, u.nombre, u.apellidos, j.ciudad, j.pais
-HAVING COUNT(DISTINCT v.video_id) > 0
-ORDER BY total_votos DESC, promedio_votos_por_video DESC;
+-- Privilegios para Moderador
+INSERT INTO Rol_Privilegio (rol_id, privilegio_id, fecha_asignacion)
+SELECT r.rol_id, p.privilegio_id, NOW()
+FROM Rol r, Privilegio p
+WHERE r.nombre = 'moderador'
+AND p.nombre IN ('votar', 'ver_estadisticas', 'moderar_contenido');
+
+-- Privilegios para Administrador (todos)
+INSERT INTO Rol_Privilegio (rol_id, privilegio_id, fecha_asignacion)
+SELECT r.rol_id, p.privilegio_id, NOW()
+FROM Rol r, Privilegio p
+WHERE r.nombre = 'administrador';
 ```
 
 ## Scripts de Creación de Tablas
 
-### Tabla Usuario
+### Tablas de Geografía
+```sql
+CREATE TABLE Pais (
+    pais_id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) UNIQUE NOT NULL,
+    codigo_iso CHAR(3),
+    
+    INDEX idx_pais_nombre (nombre),
+    INDEX idx_pais_codigo_iso (codigo_iso)
+);
+
+CREATE TABLE Ciudad (
+    ciudad_id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    pais_id INTEGER NOT NULL,
+    nombre VARCHAR(100) NOT NULL,
+    
+    FOREIGN KEY (pais_id) REFERENCES Pais(pais_id) ON DELETE RESTRICT,
+    INDEX idx_ciudad_nombre (nombre),
+    INDEX idx_ciudad_pais (pais_id, nombre)
+);
+```
+
+### Tablas de Roles y Privilegios
+```sql
+CREATE TABLE Rol (
+    rol_id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) UNIQUE NOT NULL,
+    descripcion VARCHAR(255),
+    
+    INDEX idx_rol_nombre (nombre)
+);
+
+CREATE TABLE Privilegio (
+    privilegio_id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) UNIQUE NOT NULL,
+    descripcion VARCHAR(255),
+    
+    INDEX idx_privilegio_nombre (nombre)
+);
+
+CREATE TABLE Rol_Privilegio (
+    rol_id INTEGER NOT NULL,
+    privilegio_id INTEGER NOT NULL,
+    fecha_asignacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    
+    PRIMARY KEY (rol_id, privilegio_id),
+    FOREIGN KEY (rol_id) REFERENCES Rol(rol_id) ON DELETE CASCADE,
+    FOREIGN KEY (privilegio_id) REFERENCES Privilegio(privilegio_id) ON DELETE CASCADE
+);
+
+CREATE TABLE Usuario_Rol (
+    usuario_id BIGINT NOT NULL,
+    rol_id INTEGER NOT NULL,
+    fecha_asignacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    
+    PRIMARY KEY (usuario_id, rol_id),
+    FOREIGN KEY (usuario_id) REFERENCES Usuario(usuario_id) ON DELETE CASCADE,
+    FOREIGN KEY (rol_id) REFERENCES Rol(rol_id) ON DELETE CASCADE,
+    INDEX idx_usuario_rol_usuario (usuario_id),
+    INDEX idx_usuario_rol_rol (rol_id)
+);
+```
+
+### Tabla de Estados
+```sql
+CREATE TABLE Estado_Video (
+    estado_id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(30) UNIQUE NOT NULL,
+    descripcion VARCHAR(255),
+    
+    INDEX idx_estado_nombre (nombre)
+);
+```
+
+### Tablas Principales Actualizadas
 ```sql
 CREATE TABLE Usuario (
     usuario_id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -263,50 +399,38 @@ CREATE TABLE Usuario (
     password_hash VARCHAR(255) NOT NULL,
     nombre VARCHAR(100),
     apellidos VARCHAR(100),
-    rol VARCHAR(20) NOT NULL CHECK (rol IN ('jugador', 'votante', 'administrador')),
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     
-    INDEX idx_usuario_email (email),
-    INDEX idx_usuario_rol (rol)
+    INDEX idx_usuario_email (email)
 );
-```
 
-### Tabla Jugador
-```sql
 CREATE TABLE Jugador (
     usuario_id BIGINT PRIMARY KEY,
-    ciudad VARCHAR(100) NOT NULL,
-    pais VARCHAR(100) NOT NULL,
+    ciudad_id INTEGER NOT NULL,
     fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     
     FOREIGN KEY (usuario_id) REFERENCES Usuario(usuario_id) ON DELETE CASCADE,
-    INDEX idx_jugador_ciudad (ciudad),
-    INDEX idx_jugador_pais (pais),
-    INDEX idx_jugador_ubicacion (pais, ciudad)
+    FOREIGN KEY (ciudad_id) REFERENCES Ciudad(ciudad_id) ON DELETE RESTRICT,
+    INDEX idx_jugador_ciudad (ciudad_id)
 );
-```
 
-### Tabla Video
-```sql
 CREATE TABLE Video (
     video_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     jugador_id BIGINT NOT NULL,
     titulo VARCHAR(255) NOT NULL,
     archivo_original VARCHAR(255) NOT NULL,
     archivo_procesado VARCHAR(255),
-    estado VARCHAR(20) NOT NULL DEFAULT 'cargado' CHECK (estado IN ('cargado', 'procesando', 'procesado', 'error')),
+    estado_id INTEGER NOT NULL,
     fecha_subida TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     fecha_procesamiento TIMESTAMP,
     
     FOREIGN KEY (jugador_id) REFERENCES Jugador(usuario_id) ON DELETE CASCADE,
+    FOREIGN KEY (estado_id) REFERENCES Estado_Video(estado_id) ON DELETE RESTRICT,
     INDEX idx_video_jugador (jugador_id),
-    INDEX idx_video_estado (estado),
+    INDEX idx_video_estado (estado_id),
     INDEX idx_video_fecha_subida (fecha_subida)
 );
-```
 
-### Tabla Voto
-```sql
 CREATE TABLE Voto (
     voto_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     usuario_id BIGINT NOT NULL,
@@ -323,183 +447,765 @@ CREATE TABLE Voto (
 );
 ```
 
-## Vista Materializada para Rankings
+## Consultas Principales Actualizadas
 
+### Verificar privilegios de usuario
 ```sql
-CREATE VIEW vista_ranking_jugadores AS
-SELECT 
-    j.usuario_id,
-    u.nombre,
-    u.apellidos,
-    j.ciudad,
-    j.pais,
-    COUNT(DISTINCT v.video_id) as total_videos,
-    COUNT(vo.voto_id) as total_votos,
-    COALESCE(COUNT(vo.voto_id) / NULLIF(COUNT(DISTINCT v.video_id), 0), 0) as promedio_votos_por_video,
-    MAX(vo.fecha_voto) as ultimo_voto_recibido
-FROM Jugador j
-JOIN Usuario u ON j.usuario_id = u.usuario_id
-LEFT JOIN Video v ON j.usuario_id = v.jugador_id AND v.estado = 'procesado'
-LEFT JOIN Voto vo ON v.video_id = vo.video_id
-GROUP BY j.usuario_id, u.nombre, u.apellidos, j.ciudad, j.pais
-ORDER BY total_votos DESC, promedio_votos_por_video DESC;
+SELECT COUNT(*) as tiene_privilegio
+FROM Usuario_Rol ur
+JOIN Rol_Privilegio rp ON ur.rol_id = rp.rol_id
+JOIN Privilegio p ON rp.privilegio_id = p.privilegio_id
+WHERE ur.usuario_id = ? 
+AND p.nombre = ?;
 ```
 
-## Procedimientos Almacenados
+### Ranking por país y ciudad
+```sql
+SELECT 
+    u.nombre,
+    u.apellidos,
+    c.nombre as ciudad,
+    p.nombre as pais,
+    COUNT(v.voto_id) as total_votos
+FROM Usuario u
+JOIN Jugador j ON u.usuario_id = j.usuario_id
+JOIN Ciudad c ON j.ciudad_id = c.ciudad_id
+JOIN Pais p ON c.pais_id = p.pais_id
+LEFT JOIN Video vid ON j.usuario_id = vid.jugador_id
+LEFT JOIN Estado_Video ev ON vid.estado_id = ev.estado_id AND ev.nombre = 'procesado'
+LEFT JOIN Voto v ON vid.video_id = v.video_id
+WHERE p.nombre = ? AND c.nombre = ?
+GROUP BY u.usuario_id, u.nombre, u.apellidos, c.nombre, p.nombre
+ORDER BY total_votos DESC;
+```
 
-### Registrar Voto
+### Videos pendientes por estado
+```sql
+SELECT 
+    v.video_id,
+    v.titulo,
+    v.fecha_subida,
+    ev.nombre as estado,
+    u.email as jugador_email
+FROM Video v
+JOIN Estado_Video ev ON v.estado_id = ev.estado_id
+JOIN Jugador j ON v.jugador_id = j.usuario_id
+JOIN Usuario u ON j.usuario_id = u.usuario_id
+WHERE ev.nombre = ?
+ORDER BY v.fecha_subida ASC;
+```
+
+### Usuarios con múltiples roles
+```sql
+SELECT 
+    u.usuario_id,
+    u.email,
+    u.nombre,
+    u.apellidos,
+    GROUP_CONCAT(r.nombre ORDER BY r.nombre) as roles
+FROM Usuario u
+JOIN Usuario_Rol ur ON u.usuario_id = ur.usuario_id
+JOIN Rol r ON ur.rol_id = r.rol_id
+GROUP BY u.usuario_id, u.email, u.nombre, u.apellidos
+HAVING COUNT(ur.rol_id) > 1;
+```
+
+## Funciones de Control de Acceso
+
+### Función para verificar privilegio
 ```sql
 DELIMITER //
-CREATE PROCEDURE RegistrarVoto(
+CREATE FUNCTION UsuarioTienePrivilegio(
+    p_usuario_id BIGINT,
+    p_privilegio_nombre VARCHAR(50)
+) RETURNS BOOLEAN
+READS SQL DATA
+DETERMINISTIC
+BEGIN
+    DECLARE v_count INTEGER DEFAULT 0;
+    
+    SELECT COUNT(*)
+    INTO v_count
+    FROM Usuario_Rol ur
+    JOIN Rol_Privilegio rp ON ur.rol_id = rp.rol_id
+    JOIN Privilegio p ON rp.privilegio_id = p.privilegio_id
+    WHERE ur.usuario_id = p_usuario_id 
+    AND p.nombre = p_privilegio_nombre;
+    
+    RETURN v_count > 0;
+END //
+DELIMITER ;
+```
+
+### Procedimiento para asignar rol
+```sql
+DELIMITER //
+CREATE PROCEDURE AsignarRolUsuario(
     IN p_usuario_id BIGINT,
-    IN p_video_id BIGINT,
+    IN p_rol_nombre VARCHAR(50),
     OUT p_resultado VARCHAR(100)
 )
 BEGIN
+    DECLARE v_rol_id INTEGER;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
-        SET p_resultado = 'ERROR: No se pudo registrar el voto';
+        SET p_resultado = 'ERROR: No se pudo asignar el rol';
     END;
     
     START TRANSACTION;
     
-    -- Verificar que el video existe y está procesado
-    IF NOT EXISTS (
-        SELECT 1 FROM Video 
-        WHERE video_id = p_video_id AND estado = 'procesado'
-    ) THEN
-        SET p_resultado = 'ERROR: Video no encontrado o no procesado';
+    -- Obtener ID del rol
+    SELECT rol_id INTO v_rol_id
+    FROM Rol
+    WHERE nombre = p_rol_nombre;
+    
+    IF v_rol_id IS NULL THEN
+        SET p_resultado = 'ERROR: Rol no encontrado';
         ROLLBACK;
     ELSE
-        INSERT INTO Voto (usuario_id, video_id) 
-        VALUES (p_usuario_id, p_video_id);
+        INSERT INTO Usuario_Rol (usuario_id, rol_id)
+        VALUES (p_usuario_id, v_rol_id)
+        ON DUPLICATE KEY UPDATE fecha_asignacion = NOW();
         
-        SET p_resultado = 'Voto registrado exitosamente';
+        SET p_resultado = 'Rol asignado exitosamente';
         COMMIT;
     END IF;
 END //
 DELIMITER ;
 ```
 
-### Obtener Ranking por Ciudad
+## Vistas Materializadas
+
+### Vista de jugadores completa
+```sql
+CREATE VIEW vista_jugadores_completa AS
+SELECT 
+    j.usuario_id,
+    u.email,
+    u.nombre,
+    u.apellidos,
+    c.nombre as ciudad,
+    p.nombre as pais,
+    p.codigo_iso,
+    j.fecha_registro,
+    COUNT(DISTINCT v.video_id) as total_videos,
+    COUNT(DISTINCT vo.voto_id) as total_votos_recibidos,
+    GROUP_CONCAT(DISTINCT r.nombre ORDER BY r.nombre) as roles
+FROM Jugador j
+JOIN Usuario u ON j.usuario_id = u.usuario_id
+JOIN Ciudad c ON j.ciudad_id = c.ciudad_id
+JOIN Pais p ON c.pais_id = p.pais_id
+LEFT JOIN Video v ON j.usuario_id = v.jugador_id
+LEFT JOIN Estado_Video ev ON v.estado_id = ev.estado_id AND ev.nombre = 'procesado'
+LEFT JOIN Voto vo ON v.video_id = vo.video_id
+LEFT JOIN Usuario_Rol ur ON u.usuario_id = ur.usuario_id
+LEFT JOIN Rol r ON ur.rol_id = r.rol_id
+GROUP BY j.usuario_id, u.email, u.nombre, u.apellidos, 
+         c.nombre, p.nombre, p.codigo_iso, j.fecha_registro;
+```
+
+### Vista de estadísticas por país
+```sql
+CREATE VIEW vista_estadisticas_pais AS
+SELECT 
+    p.pais_id,
+    p.nombre as pais,
+    p.codigo_iso,
+    COUNT(DISTINCT c.ciudad_id) as total_ciudades,
+    COUNT(DISTINCT j.usuario_id) as total_jugadores,
+    COUNT(DISTINCT v.video_id) as total_videos,
+    COUNT(DISTINCT vo.voto_id) as total_votos
+FROM Pais p
+LEFT JOIN Ciudad c ON p.pais_id = c.pais_id
+LEFT JOIN Jugador j ON c.ciudad_id = j.ciudad_id
+LEFT JOIN Video v ON j.usuario_id = v.jugador_id
+LEFT JOIN Estado_Video ev ON v.estado_id = ev.estado_id AND ev.nombre = 'procesado'
+LEFT JOIN Voto vo ON v.video_id = vo.video_id
+GROUP BY p.pais_id, p.nombre, p.codigo_iso
+ORDER BY total_votos DESC;
+```
+
+## Triggers de Auditoría
+
+### Trigger para auditar cambios de roles
+```sql
+CREATE TABLE auditoria_roles (
+    auditoria_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    accion VARCHAR(10) NOT NULL,
+    usuario_id BIGINT,
+    rol_id INTEGER,
+    usuario_quien_cambio BIGINT,
+    fecha_cambio TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    INDEX idx_auditoria_usuario (usuario_id),
+    INDEX idx_auditoria_fecha (fecha_cambio)
+);
+
+DELIMITER //
+CREATE TRIGGER tr_auditoria_usuario_rol_insert
+    AFTER INSERT ON Usuario_Rol
+    FOR EACH ROW
+BEGIN
+    INSERT INTO auditoria_roles (accion, usuario_id, rol_id, usuario_quien_cambio)
+    VALUES ('INSERT', NEW.usuario_id, NEW.rol_id, @usuario_actual);
+END //
+
+CREATE TRIGGER tr_auditoria_usuario_rol_delete
+    AFTER DELETE ON Usuario_Rol
+    FOR EACH ROW
+BEGIN
+    INSERT INTO auditoria_roles (accion, usuario_id, rol_id, usuario_quien_cambio)
+    VALUES ('DELETE', OLD.usuario_id, OLD.rol_id, @usuario_actual);
+END //
+DELIMITER ;
+```
+
+### Trigger para auditar cambios de estado de video
+```sql
+CREATE TABLE auditoria_videos (
+    auditoria_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    accion VARCHAR(20) NOT NULL,
+    video_id BIGINT,
+    estado_anterior INTEGER,
+    estado_nuevo INTEGER,
+    usuario_quien_cambio BIGINT,
+    fecha_cambio TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    INDEX idx_auditoria_video (video_id),
+    INDEX idx_auditoria_video_fecha (fecha_cambio)
+);
+
+DELIMITER //
+CREATE TRIGGER tr_auditoria_video_estado
+    AFTER UPDATE ON Video
+    FOR EACH ROW
+BEGIN
+    IF OLD.estado_id != NEW.estado_id THEN
+        INSERT INTO auditoria_videos (
+            accion, video_id, estado_anterior, estado_nuevo, usuario_quien_cambio
+        )
+        VALUES (
+            'CAMBIO_ESTADO', NEW.video_id, OLD.estado_id, NEW.estado_id, @usuario_actual
+        );
+    END IF;
+END //
+DELIMITER ;
+```
+
+## Procedimientos Almacenados Avanzados
+
+### Procedimiento para cambiar estado de video con validación
 ```sql
 DELIMITER //
-CREATE PROCEDURE ObtenerRankingPorCiudad(
+CREATE PROCEDURE CambiarEstadoVideo(
+    IN p_video_id BIGINT,
+    IN p_nuevo_estado VARCHAR(30),
+    IN p_usuario_id BIGINT,
+    OUT p_resultado VARCHAR(100)
+)
+BEGIN
+    DECLARE v_estado_id INTEGER;
+    DECLARE v_puede_moderar BOOLEAN DEFAULT FALSE;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SET p_resultado = 'ERROR: No se pudo cambiar el estado del video';
+    END;
+    
+    START TRANSACTION;
+    
+    -- Verificar si el usuario tiene privilegios de moderación
+    SELECT UsuarioTienePrivilegio(p_usuario_id, 'moderar_contenido') 
+    INTO v_puede_moderar;
+    
+    IF NOT v_puede_moderar THEN
+        SET p_resultado = 'ERROR: Usuario sin privilegios de moderación';
+        ROLLBACK;
+    ELSE
+        -- Obtener ID del estado
+        SELECT estado_id INTO v_estado_id
+        FROM Estado_Video
+        WHERE nombre = p_nuevo_estado;
+        
+        IF v_estado_id IS NULL THEN
+            SET p_resultado = 'ERROR: Estado no válido';
+            ROLLBACK;
+        ELSE
+            -- Establecer variable para el trigger
+            SET @usuario_actual = p_usuario_id;
+            
+            UPDATE Video 
+            SET estado_id = v_estado_id,
+                fecha_procesamiento = CASE 
+                    WHEN p_nuevo_estado IN ('procesado', 'error', 'rechazado') 
+                    THEN NOW() 
+                    ELSE fecha_procesamiento 
+                END
+            WHERE video_id = p_video_id;
+            
+            SET p_resultado = CONCAT('Estado cambiado a: ', p_nuevo_estado);
+            COMMIT;
+        END IF;
+    END IF;
+END //
+DELIMITER ;
+```
+
+### Procedimiento para obtener ranking con filtros avanzados
+```sql
+DELIMITER //
+CREATE PROCEDURE ObtenerRankingAvanzado(
+    IN p_pais VARCHAR(100),
     IN p_ciudad VARCHAR(100),
-    IN p_limite INT DEFAULT 50
+    IN p_fecha_desde DATE,
+    IN p_fecha_hasta DATE,
+    IN p_limite INTEGER,
+    IN p_offset INTEGER
 )
 BEGIN
     SELECT 
         j.usuario_id,
         u.nombre,
         u.apellidos,
-        j.ciudad,
-        total_votos,
-        total_videos,
-        promedio_votos_por_video
-    FROM vista_ranking_jugadores v
-    JOIN Jugador j ON v.usuario_id = j.usuario_id
-    JOIN Usuario u ON j.usuario_id = u.usuario_id
-    WHERE j.ciudad = p_ciudad
-    ORDER BY total_votos DESC, promedio_votos_por_video DESC
-    LIMIT p_limite;
+        c.nombre as ciudad,
+        p.nombre as pais,
+        COUNT(DISTINCT v.video_id) as total_videos,
+        COUNT(DISTINCT vo.voto_id) as total_votos,
+        ROUND(COUNT(DISTINCT vo.voto_id) / NULLIF(COUNT(DISTINCT v.video_id), 0), 2) as promedio_votos,
+        MAX(vo.fecha_voto) as ultimo_voto,
+        MIN(v.fecha_subida) as primer_video
+    FROM Usuario u
+    JOIN Jugador j ON u.usuario_id = j.usuario_id
+    JOIN Ciudad c ON j.ciudad_id = c.ciudad_id
+    JOIN Pais p ON c.pais_id = p.pais_id
+    LEFT JOIN Video v ON j.usuario_id = v.jugador_id
+    LEFT JOIN Estado_Video ev ON v.estado_id = ev.estado_id AND ev.nombre = 'procesado'
+    LEFT JOIN Voto vo ON v.video_id = vo.video_id
+    WHERE 
+        (p_pais IS NULL OR p.nombre = p_pais)
+        AND (p_ciudad IS NULL OR c.nombre = p_ciudad)
+        AND (p_fecha_desde IS NULL OR v.fecha_subida >= p_fecha_desde)
+        AND (p_fecha_hasta IS NULL OR v.fecha_subida <= p_fecha_hasta)
+    GROUP BY j.usuario_id, u.nombre, u.apellidos, c.nombre, p.nombre
+    HAVING COUNT(DISTINCT v.video_id) > 0
+    ORDER BY total_votos DESC, promedio_votos DESC
+    LIMIT p_limite OFFSET p_offset;
 END //
 DELIMITER ;
 ```
 
-## Triggers para Auditoría
+## Consideraciones de Seguridad Avanzadas
 
-### Trigger para Auditar Votos
+### Políticas de Seguridad por Roles
 ```sql
-CREATE TABLE auditoria_votos (
-    auditoria_id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    accion VARCHAR(10) NOT NULL,
-    voto_id BIGINT,
-    usuario_id BIGINT,
-    video_id BIGINT,
-    fecha_accion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+-- Crear tabla para políticas de seguridad
+CREATE TABLE politica_seguridad (
+    politica_id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) UNIQUE NOT NULL,
+    descripcion TEXT,
+    regla_sql TEXT NOT NULL,
+    activa BOOLEAN DEFAULT TRUE,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-DELIMITER //
-CREATE TRIGGER tr_auditoria_votos_insert
-    AFTER INSERT ON Voto
-    FOR EACH ROW
-BEGIN
-    INSERT INTO auditoria_votos (accion, voto_id, usuario_id, video_id)
-    VALUES ('INSERT', NEW.voto_id, NEW.usuario_id, NEW.video_id);
-END //
+-- Ejemplos de políticas
+INSERT INTO politica_seguridad (nombre, descripcion, regla_sql) VALUES
+('solo_propios_videos', 'Los jugadores solo pueden ver/editar sus propios videos', 
+ 'video.jugador_id = @usuario_actual_id'),
+('moderadores_todos_videos', 'Los moderadores pueden ver todos los videos', 
+ 'EXISTS(SELECT 1 FROM Usuario_Rol ur JOIN Rol r ON ur.rol_id = r.rol_id WHERE ur.usuario_id = @usuario_actual_id AND r.nombre = "moderador")'),
+('votos_solo_procesados', 'Solo se puede votar por videos procesados',
+ 'EXISTS(SELECT 1 FROM Estado_Video ev WHERE video.estado_id = ev.estado_id AND ev.nombre = "procesado")');
+```
 
-CREATE TRIGGER tr_auditoria_votos_delete
-    AFTER DELETE ON Voto
-    FOR EACH ROW
+### Función para validar acceso a video
+```sql
+DELIMITER //
+CREATE FUNCTION PuedeAccederVideo(
+    p_usuario_id BIGINT,
+    p_video_id BIGINT,
+    p_accion VARCHAR(20)
+) RETURNS BOOLEAN
+READS SQL DATA
+DETERMINISTIC
 BEGIN
-    INSERT INTO auditoria_votos (accion, voto_id, usuario_id, video_id)
-    VALUES ('DELETE', OLD.voto_id, OLD.usuario_id, OLD.video_id);
+    DECLARE v_es_propietario BOOLEAN DEFAULT FALSE;
+    DECLARE v_es_moderador BOOLEAN DEFAULT FALSE;
+    DECLARE v_resultado BOOLEAN DEFAULT FALSE;
+    
+    -- Verificar si es propietario del video
+    SELECT EXISTS(
+        SELECT 1 FROM Video v 
+        JOIN Jugador j ON v.jugador_id = j.usuario_id
+        WHERE v.video_id = p_video_id AND j.usuario_id = p_usuario_id
+    ) INTO v_es_propietario;
+    
+    -- Verificar si es moderador
+    SELECT UsuarioTienePrivilegio(p_usuario_id, 'moderar_contenido')
+    INTO v_es_moderador;
+    
+    CASE p_accion
+        WHEN 'ver' THEN 
+            SET v_resultado = TRUE; -- Todos pueden ver videos procesados
+        WHEN 'editar' THEN
+            SET v_resultado = v_es_propietario OR v_es_moderador;
+        WHEN 'eliminar' THEN
+            SET v_resultado = v_es_propietario OR v_es_moderador;
+        WHEN 'moderar' THEN
+            SET v_resultado = v_es_moderador;
+        ELSE
+            SET v_resultado = FALSE;
+    END CASE;
+    
+    RETURN v_resultado;
 END //
 DELIMITER ;
 ```
 
-## Notas de Implementación
+## Datos de Prueba
 
-### Base de Datos Recomendada
-- **PostgreSQL 13+** o **MySQL 8.0+** con garantías ACID
-- Configurar `innodb_lock_wait_timeout` apropiadamente
-- Habilitar `slow_query_log` para monitoreo de rendimiento
-
-### Almacenamiento de Archivos
-- **Amazon S3** o **Google Cloud Storage** con permisos restrictivos  
-- Implementar firma de URLs para acceso temporal
-- Configurar CORS para subida directa desde frontend
-
-### Monitoreo y Alertas
-- Logs de estado de procesamiento de videos
-- Alertas por fallos en procesamiento (`estado = 'error'`)
-- Métricas de votos por minuto/hora
-- Monitor de crecimiento de base de datos
-
-### Backup y Recuperación
-- Backup incremental diario de base de datos
-- Backup completo semanal
-- Replicación en tiempo real para alta disponibilidad
-- Plan de recuperación ante desastres (RTO < 4 horas)
-
-### Configuraciones de Seguridad
+### Países y ciudades de ejemplo
 ```sql
--- Configurar timeouts
-SET SESSION wait_timeout = 300;
-SET SESSION interactive_timeout = 300;
+-- Insertar países
+INSERT INTO Pais (nombre, codigo_iso) VALUES
+('Colombia', 'COL'),
+('México', 'MEX'),
+('Argentina', 'ARG'),
+('España', 'ESP'),
+('Estados Unidos', 'USA');
 
--- Configurar límites de conexión
-SET GLOBAL max_connections = 200;
-SET GLOBAL max_user_connections = 50;
+-- Insertar ciudades de Colombia
+INSERT INTO Ciudad (pais_id, nombre) 
+SELECT p.pais_id, c.nombre
+FROM Pais p
+CROSS JOIN (
+    SELECT 'Bogotá' as nombre UNION ALL
+    SELECT 'Medellín' UNION ALL
+    SELECT 'Cali' UNION ALL
+    SELECT 'Barranquilla' UNION ALL
+    SELECT 'Cartagena'
+) c
+WHERE p.codigo_iso = 'COL';
+
+-- Insertar ciudades de México
+INSERT INTO Ciudad (pais_id, nombre)
+SELECT p.pais_id, c.nombre
+FROM Pais p
+CROSS JOIN (
+    SELECT 'Ciudad de México' as nombre UNION ALL
+    SELECT 'Guadalajara' UNION ALL
+    SELECT 'Monterrey' UNION ALL
+    SELECT 'Puebla' UNION ALL
+    SELECT 'Tijuana'
+) c
+WHERE p.codigo_iso = 'MEX';
 ```
 
-### Variables de Entorno Requeridas
+### Usuarios y roles de prueba
+```sql
+-- Crear usuarios de ejemplo
+INSERT INTO Usuario (email, password_hash, nombre, apellidos) VALUES
+('admin@anb.com', '$2b$12$hash_admin', 'Super', 'Admin'),
+('moderador@anb.com', '$2b$12$hash_mod', 'Juan', 'Moderador'),
+('jugador1@anb.com', '$2b$12$hash_j1', 'Carlos', 'Gamer'),
+('jugador2@anb.com', '$2b$12$hash_j2', 'Ana', 'Player'),
+('votante1@anb.com', '$2b$12$hash_v1', 'Luis', 'Votante');
+
+-- Asignar roles
+INSERT INTO Usuario_Rol (usuario_id, rol_id)
+SELECT u.usuario_id, r.rol_id
+FROM Usuario u, Rol r
+WHERE u.email = 'admin@anb.com' AND r.nombre = 'administrador';
+
+INSERT INTO Usuario_Rol (usuario_id, rol_id)
+SELECT u.usuario_id, r.rol_id
+FROM Usuario u, Rol r
+WHERE u.email = 'moderador@anb.com' AND r.nombre = 'moderador';
+
+INSERT INTO Usuario_Rol (usuario_id, rol_id)
+SELECT u.usuario_id, r.rol_id
+FROM Usuario u, Rol r
+WHERE u.email LIKE 'jugador%' AND r.nombre = 'jugador';
+
+-- Crear jugadores
+INSERT INTO Jugador (usuario_id, ciudad_id)
+SELECT u.usuario_id, c.ciudad_id
+FROM Usuario u, Ciudad c, Pais p
+WHERE u.email = 'jugador1@anb.com' 
+AND c.nombre = 'Bogotá' 
+AND c.pais_id = p.pais_id 
+AND p.codigo_iso = 'COL';
+
+INSERT INTO Jugador (usuario_id, ciudad_id)
+SELECT u.usuario_id, c.ciudad_id
+FROM Usuario u, Ciudad c, Pais p
+WHERE u.email = 'jugador2@anb.com' 
+AND c.nombre = 'Medellín' 
+AND c.pais_id = p.pais_id 
+AND p.codigo_iso = 'COL';
+```
+
+## Monitoreo y Alertas
+
+### Vista para monitoreo del sistema
+```sql
+CREATE VIEW vista_monitoreo_sistema AS
+SELECT 
+    'usuarios_total' as metrica,
+    COUNT(*) as valor,
+    'Número total de usuarios registrados' as descripcion
+FROM Usuario
+UNION ALL
+SELECT 
+    'jugadores_activos' as metrica,
+    COUNT(*) as valor,
+    'Jugadores que han subido videos en los últimos 30 días' as descripcion
+FROM Jugador j
+JOIN Video v ON j.usuario_id = v.jugador_id
+WHERE v.fecha_subida >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+UNION ALL
+SELECT 
+    'videos_procesando' as metrica,
+    COUNT(*) as valor,
+    'Videos actualmente en procesamiento' as descripcion
+FROM Video v
+JOIN Estado_Video ev ON v.estado_id = ev.estado_id
+WHERE ev.nombre = 'procesando'
+UNION ALL
+SELECT 
+    'videos_error' as metrica,
+    COUNT(*) as valor,
+    'Videos con error de procesamiento' as descripcion
+FROM Video v
+JOIN Estado_Video ev ON v.estado_id = ev.estado_id
+WHERE ev.nombre = 'error'
+UNION ALL
+SELECT 
+    'votos_hoy' as metrica,
+    COUNT(*) as valor,
+    'Votos emitidos hoy' as descripcion
+FROM Voto
+WHERE DATE(fecha_voto) = CURDATE();
+```
+
+### Procedimiento para generar reportes
+```sql
+DELIMITER //
+CREATE PROCEDURE GenerarReporteActividad(
+    IN p_fecha_inicio DATE,
+    IN p_fecha_fin DATE
+)
+BEGIN
+    -- Actividad de usuarios por día
+    SELECT 
+        DATE(fecha_voto) as fecha,
+        COUNT(DISTINCT usuario_id) as usuarios_activos,
+        COUNT(*) as total_votos
+    FROM Voto
+    WHERE fecha_voto BETWEEN p_fecha_inicio AND DATE_ADD(p_fecha_fin, INTERVAL 1 DAY)
+    GROUP BY DATE(fecha_voto)
+    ORDER BY fecha;
+    
+    -- Videos subidos por país
+    SELECT 
+        p.nombre as pais,
+        COUNT(*) as videos_subidos,
+        COUNT(DISTINCT j.usuario_id) as jugadores_activos
+    FROM Video v
+    JOIN Jugador j ON v.jugador_id = j.usuario_id
+    JOIN Ciudad c ON j.ciudad_id = c.ciudad_id
+    JOIN Pais p ON c.pais_id = p.pais_id
+    WHERE v.fecha_subida BETWEEN p_fecha_inicio AND DATE_ADD(p_fecha_fin, INTERVAL 1 DAY)
+    GROUP BY p.pais_id, p.nombre
+    ORDER BY videos_subidos DESC;
+    
+    -- Top 10 videos más votados
+    SELECT 
+        v.titulo,
+        u.nombre as jugador,
+        c.nombre as ciudad,
+        p.nombre as pais,
+        COUNT(vo.voto_id) as total_votos
+    FROM Video v
+    JOIN Jugador j ON v.jugador_id = j.usuario_id
+    JOIN Usuario u ON j.usuario_id = u.usuario_id
+    JOIN Ciudad c ON j.ciudad_id = c.ciudad_id
+    JOIN Pais p ON c.pais_id = p.pais_id
+    LEFT JOIN Voto vo ON v.video_id = vo.video_id
+    WHERE v.fecha_subida BETWEEN p_fecha_inicio AND DATE_ADD(p_fecha_fin, INTERVAL 1 DAY)
+    GROUP BY v.video_id, v.titulo, u.nombre, c.nombre, p.nombre
+    ORDER BY total_votos DESC
+    LIMIT 10;
+END //
+DELIMITER ;
+```
+
+## Configuración de Rendimiento
+
+### Configuraciones MySQL recomendadas
+```sql
+-- Variables de configuración para rendimiento
+SET GLOBAL innodb_buffer_pool_size = '2G';
+SET GLOBAL innodb_log_file_size = '256M';
+SET GLOBAL innodb_flush_log_at_trx_commit = 1;
+SET GLOBAL query_cache_size = '128M';
+SET GLOBAL max_connections = 300;
+SET GLOBAL thread_cache_size = 50;
+
+-- Configuración para consultas complejas
+SET GLOBAL tmp_table_size = '256M';
+SET GLOBAL max_heap_table_size = '256M';
+SET GLOBAL sort_buffer_size = '4M';
+SET GLOBAL join_buffer_size = '4M';
+```
+
+### Índices adicionales para optimización
+```sql
+-- Índices compuestos para consultas frecuentes
+CREATE INDEX idx_video_jugador_estado_fecha 
+ON Video(jugador_id, estado_id, fecha_subida);
+
+CREATE INDEX idx_voto_fecha_usuario 
+ON Voto(fecha_voto, usuario_id);
+
+CREATE INDEX idx_usuario_rol_fecha 
+ON Usuario_Rol(fecha_asignacion, usuario_id);
+
+-- Índices para auditoría
+CREATE INDEX idx_auditoria_roles_usuario_fecha 
+ON auditoria_roles(usuario_id, fecha_cambio);
+
+CREATE INDEX idx_auditoria_videos_video_fecha 
+ON auditoria_videos(video_id, fecha_cambio);
+```
+
+## Respaldo y Recuperación
+
+### Script de respaldo completo
 ```bash
-# Base de datos
+#!/bin/bash
+# backup_anb_database.sh
+
+BACKUP_DIR="/var/backups/anb"
+DATE=$(date +%Y%m%d_%H%M%S)
+DB_NAME="anb_rising_stars"
+DB_USER="backup_user"
+DB_PASS="backup_password"
+
+# Crear directorio de respaldo
+mkdir -p $BACKUP_DIR
+
+# Respaldo completo de estructura y datos
+mysqldump -u$DB_USER -p$DB_PASS \
+  --single-transaction \
+  --routines \
+  --triggers \
+  --events \
+  --hex-blob \
+  $DB_NAME > $BACKUP_DIR/full_backup_$DATE.sql
+
+# Comprimir respaldo
+gzip $BACKUP_DIR/full_backup_$DATE.sql
+
+# Respaldo solo de datos críticos (para respaldos frecuentes)
+mysqldump -u$DB_USER -p$DB_PASS \
+  --single-transaction \
+  --no-create-info \
+  --where="fecha_creacion >= DATE_SUB(NOW(), INTERVAL 1 DAY)" \
+  $DB_NAME Usuario Voto > $BACKUP_DIR/incremental_$DATE.sql
+
+# Limpiar respaldos antiguos (mantener 30 días)
+find $BACKUP_DIR -name "*.sql.gz" -mtime +30 -delete
+```
+
+### Plan de recuperación
+```sql
+-- Procedimiento para restauración de emergencia
+DELIMITER //
+CREATE PROCEDURE RestaurarDatos(
+    IN p_fecha_restauracion DATETIME,
+    OUT p_resultado TEXT
+)
+BEGIN
+    DECLARE v_tablas_afectadas INTEGER DEFAULT 0;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SET p_resultado = 'ERROR: Falló la restauración de datos';
+    END;
+    
+    START TRANSACTION;
+    
+    -- Deshabilitar verificaciones temporalmente
+    SET FOREIGN_KEY_CHECKS = 0;
+    SET UNIQUE_CHECKS = 0;
+    
+    -- Ejemplo de restauración de votos
+    DELETE FROM Voto WHERE fecha_voto > p_fecha_restauracion;
+    SELECT ROW_COUNT() INTO v_tablas_afectadas;
+    
+    -- Restaurar desde tabla de auditoría si existe
+    -- INSERT INTO Voto (SELECT campos FROM auditoria_votos WHERE...)
+    
+    -- Reactivar verificaciones
+    SET FOREIGN_KEY_CHECKS = 1;
+    SET UNIQUE_CHECKS = 1;
+    
+    SET p_resultado = CONCAT('Restauración completada. Filas afectadas: ', v_tablas_afectadas);
+    COMMIT;
+END //
+DELIMITER ;
+```
+
+## Notas de Implementación Final
+
+### Configuración de Entorno
+```bash
+# Variables de entorno actualizadas
 DB_HOST=localhost
 DB_PORT=3306
 DB_NAME=anb_rising_stars
 DB_USER=app_user
 DB_PASSWORD=secure_password
+DB_CHARSET=utf8mb4
+DB_COLLATION=utf8mb4_unicode_ci
 
-# Almacenamiento
-S3_BUCKET=anb-videos-bucket
-S3_REGION=us-east-1
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
+# Redis para caché de sesiones y rankings
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=redis_secure_password
 
-# Seguridad
-JWT_SECRET=your_jwt_secret_key
-BCRYPT_ROUNDS=12
-RATE_LIMIT_REQUESTS=100
-RATE_LIMIT_WINDOW=3600
+# Configuración de roles por defecto
+DEFAULT_USER_ROLE=votante
+DEFAULT_PLAYER_ROLE=jugador
+
+# Límites de la aplicación
+MAX_VIDEOS_PER_USER=50
+MAX_VOTES_PER_DAY=100
+VIDEO_MAX_SIZE_MB=500
+VIDEO_ALLOWED_FORMATS=mp4,avi,mov,wmv
+
+# Configuración de procesamiento
+VIDEO_QUEUE_NAME=video_processing
+VIDEO_WORKER_THREADS=4
+VIDEO_TIMEOUT_SECONDS=3600
 ```
+
+### Lista de verificación para implementación
+- ✅ **Base de datos**: Crear todas las tablas con índices
+- ✅ **Datos maestros**: Insertar países, ciudades, roles y privilegios
+- ✅ **Procedimientos**: Implementar funciones de negocio
+- ✅ **Triggers**: Configurar auditoría automática
+- ✅ **Vistas**: Crear vistas materializadas para rendimiento
+- ✅ **Usuarios**: Configurar usuarios de base de datos con permisos mínimos
+- ✅ **Respaldos**: Configurar tareas automáticas de respaldo
+- ✅ **Monitoreo**: Implementar alertas y métricas
+- ✅ **Seguridad**: Validar cifrado y políticas de acceso
+- ✅ **Documentación**: Mantener documentación actualizada
 
 ---
 
 **Versión:** 1.0  
 **Fecha:** Agosto 2025  
 **Autor:** Equipo de Desarrollo ANB Rising Stars  
-**Licencia:** Uso interno - Confidencial
